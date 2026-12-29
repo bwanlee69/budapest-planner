@@ -1,0 +1,549 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>부다페스트 비엔나 동선</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&display=swap">
+<style>
+/* Interactive route editor: drag pins on a self-drawn map, click to add, reorder in list. */
+:root{
+  --bg:#f4f1ec; --surface:#ffffff; --surface2:#f8f5f0; --fg:#26221d; --muted:#746e64;
+  --line:#e2dcd2; --it:#c0603a; --pl:#3d6b9c; --accent:#8a2f3b; --new:#2f7d5b;
+  --land:#eae4d8; --land2:#f0ebe1; --sea:#eef1f3; --border-land:#d4ccbd;
+  --shadow:rgba(60,45,30,.12); --sans:'Noto Sans KR',system-ui,sans-serif; --serif:'Noto Serif KR',Georgia,serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1a1813; --surface:#23201a; --surface2:#2b2721; --fg:#ece6dc; --muted:#a69e90;
+  --line:#37322b; --it:#db7d52; --pl:#71a2d2; --accent:#cf6f7b; --new:#53b88a;
+  --land:#2f2b24; --land2:#363128; --sea:#1f1d18; --border-land:#443e34; --shadow:rgba(0,0,0,.45); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#1a1813; --surface:#23201a; --surface2:#2b2721; --fg:#ece6dc; --muted:#a69e90;
+  --line:#37322b; --it:#db7d52; --pl:#71a2d2; --accent:#cf6f7b; --new:#53b88a;
+  --land:#2f2b24; --land2:#363128; --sea:#1f1d18; --border-land:#443e34; --shadow:rgba(0,0,0,.45); color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);margin:0;line-height:1.5}
+.app{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;min-height:100%;
+  padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));padding-block:0}
+header{padding-block:18px 10px}
+.eyebrow{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700}
+h1{font-family:var(--serif);font-size:clamp(1.3rem,4vw,1.8rem);margin:4px 0 0}
+.hint{font-size:.82rem;color:var(--muted);margin-top:7px}
+.hint b{color:var(--fg)}
+
+.layout{display:grid;grid-template-columns:1fr 330px;gap:16px;align-items:start;padding-bottom:20px}
+@media (max-width:780px){.layout{grid-template-columns:1fr}}
+
+.mapwrap{position:relative;background:var(--sea);border:1px solid var(--line);border-radius:14px;
+  overflow:hidden;box-shadow:0 2px 14px var(--shadow)}
+svg#map{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+svg#map.grabbing{cursor:grabbing}
+.ctrls{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px}
+.ctrls button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--surface);
+  color:var(--fg);font-size:1.1rem;font-weight:700;cursor:pointer;box-shadow:0 1px 4px var(--shadow);line-height:1}
+.ctrls button:hover{background:var(--surface2)}
+.maphelp{position:absolute;left:10px;bottom:10px;background:color-mix(in srgb,var(--surface) 88%,transparent);
+  border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:.72rem;color:var(--muted);max-width:70%}
+.pin{cursor:grab}.pin.dragging{cursor:grabbing}
+.pinlabel{font-family:var(--sans);font-weight:700;font-size:12px;paint-order:stroke;stroke-width:3px;stroke-linejoin:round}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 2px 14px var(--shadow)}
+.panel .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.btn{border:1px solid var(--line);background:var(--surface2);color:var(--fg);border-radius:9px;
+  padding:7px 11px;font-size:.82rem;font-weight:700;cursor:pointer;font-family:var(--sans)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn:hover{filter:brightness(.97)}
+.saved{font-size:.72rem;color:var(--new);font-weight:700;margin-left:auto}
+.list{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto}
+.item{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;
+  background:var(--surface2);border:1px solid var(--line);border-left-width:4px;border-radius:10px;padding:8px 9px}
+.item.it{border-left-color:var(--it)}.item.pl{border-left-color:var(--pl)}.item.other{border-left-color:var(--muted)}
+.ord{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;
+  font-weight:700;font-size:.82rem;font-family:var(--serif)}
+.item.it .ord{background:var(--it)}.item.pl .ord{background:var(--pl)}.item.other .ord{background:var(--muted)}
+.fields{min-width:0;display:flex;flex-direction:column;gap:4px}
+.fields input[type=text]{width:100%;border:1px solid var(--line);background:var(--surface);color:var(--fg);
+  border-radius:6px;padding:4px 7px;font-size:.88rem;font-family:var(--sans);font-weight:500}
+.nrow{display:flex;align-items:center;gap:6px;font-size:.74rem;color:var(--muted)}
+.nrow input{width:44px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;padding:2px 5px;font-size:.78rem;text-align:center;font-family:var(--sans)}
+.nrow select{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;padding:2px 3px;font-size:.72rem;font-family:var(--sans);max-width:92px}
+.lrow{display:flex;align-items:center;gap:6px;margin-top:5px}
+.lrow .ic{font-size:.72rem}
+.lrow .lk{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:6px;padding:3px 6px;font-size:.7rem;font-family:var(--sans)}
+.lrow .go{font-size:.68rem;font-weight:700;color:var(--pl);text-decoration:none;white-space:nowrap;border:1px solid var(--line);border-radius:6px;padding:3px 7px}
+.lrow .go:hover{background:var(--surface2)}
+.lchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.lchips .chip{font-size:.72rem;font-weight:700;text-decoration:none;color:var(--pl);
+  border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--surface2);white-space:nowrap}
+.lchips .chip:hover{background:var(--surface);filter:brightness(.98)}
+.lchips .chip.tx{color:#fff;background:var(--new);border-color:var(--new)}
+.lchips .chip.ph{color:var(--accent)}
+.nrow .ctag{font-weight:700;white-space:nowrap}
+.nrow .flychip{font-size:.7rem;font-weight:700;text-decoration:none;color:var(--pl);border:1px solid var(--line);border-radius:999px;padding:2px 8px;background:var(--surface2);white-space:nowrap;margin-left:4px}
+.nrow .flychip:hover{background:var(--surface)}
+.namerow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.namerow .nm{flex:0 1 150px;width:auto;min-width:90px}
+.namerow .hn{flex:1 1 auto;min-width:0;font-size:.74rem;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+a.hn.hnlink{color:var(--pl);cursor:pointer;text-decoration:none}
+a.hn.hnlink:hover{text-decoration:underline}
+.nd{font-size:.72rem;color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:3px;flex:none}
+.nd .ng{width:34px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:6px;padding:2px 3px;font-size:.72rem;text-align:center;font-family:var(--sans);margin-left:6px}
+.nd .bk{font-size:.68rem;color:var(--muted);margin-left:1px}
+.nrow .rt{font-size:.72rem;color:var(--pl);font-weight:700;white-space:nowrap}
+.acts{display:flex;flex-direction:column;gap:3px}
+.acts button{width:26px;height:20px;border:1px solid var(--line);background:var(--surface);color:var(--muted);
+  border-radius:5px;cursor:pointer;font-size:.7rem;line-height:1;padding:0}
+.acts button:hover{color:var(--fg)}
+.acts .del:hover{color:#c0392b;border-color:#c0392b}
+.total{margin-top:11px;padding-top:10px;border-top:1px solid var(--line);font-size:.84rem;color:var(--muted);display:flex;justify-content:space-between}
+.total b{color:var(--fg);font-family:var(--serif)}
+.loaderr{padding:30px;text-align:center;color:var(--muted);font-size:.9rem}
+footer{color:var(--muted);font-size:.74rem;text-align:center;padding:10px 0 28px;line-height:1.6}
+.options{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px;box-shadow:0 2px 14px var(--shadow)}
+.options h2{font-family:var(--serif);font-size:1.12rem;margin:0}
+.options h3{font-size:.9rem;margin:15px 0 3px}
+.osub{font-size:.75rem;color:var(--muted);margin:3px 0 7px}
+.opt{display:flex;gap:8px;align-items:baseline;font-size:.86rem;padding:7px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.otag{font-weight:700;font-size:.7rem;color:#fff;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.otag.w{background:var(--pl)}.otag.r{background:var(--it)}.otag.o{background:var(--accent)}.otag.n{background:var(--muted)}
+.opt .od{color:var(--muted);font-size:.8rem}
+.opt .od .pr{color:var(--accent);font-weight:700}
+</style>
+
+<div class="app">
+  <header>
+    <div class="eyebrow">잠정안 · 직접 편집 · 어머니 동반</div>
+    <h1>여행 동선 편집기 — 2027년 4월 부다페스트 · 비엔나</h1>
+    <div class="hint"><b>핀을 끌어서</b> 옮기고, <b>지도 빈 곳을 클릭</b>해 새 장소 추가, 오른쪽에서 <b>이름·박수·순서</b>를 바꾸세요. 변경은 자동 저장됩니다.</div>
+  </header>
+
+  <div class="layout">
+    <div class="mapwrap">
+      <svg id="map" viewBox="0 0 1000 720" aria-label="편집 가능한 여행 지도"></svg>
+      <div class="ctrls">
+        <button id="zin" title="확대">+</button>
+        <button id="zout" title="축소">−</button>
+        <button id="fit" title="전체 보기">⤢</button>
+      </div>
+      <div class="maphelp">핀 드래그로 이동 · 선 위 🚗/🚆/✈ 아이콘을 눌러 교통편 변경</div>
+    </div>
+
+    <div class="panel">
+      <div class="toolbar">
+        <button class="btn primary" id="add">+ 장소 추가</button>
+        <button class="btn" id="reset">초기화</button>
+        <button class="btn" id="exp">📋 복사</button>
+        <span class="saved" id="saved">저장됨</span>
+      </div>
+      <div class="startrow" style="display:flex;align-items:center;gap:8px;margin:2px 0 10px;flex-wrap:wrap;font-size:.84rem">
+        <span style="font-weight:700">🛫 출발일</span>
+        <input type="date" id="startdate" style="border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;padding:3px 6px;font-family:var(--sans);font-size:.82rem"/>
+        <span id="retwarn" style="font-size:.74rem;font-weight:700"></span>
+      </div>
+      <div class="list" id="list"></div>
+      <div class="total"><span>총 거점</span><span><b id="tcount">0</b>곳 · 숙박 <b id="tnights">0</b>박</span></div>
+      <div class="total" style="border-top:none;padding-top:0;margin-top:3px"><span id="tdates" style="font-size:.78rem;color:var(--pl);font-weight:700"></span></div>
+      <textarea id="exportbox" hidden readonly style="margin-top:10px;width:100%;height:118px;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:.8rem;font-family:var(--sans);background:var(--surface2);color:var(--fg);box-sizing:border-box"></textarea>
+    </div>
+  </div>
+
+  <section class="options">
+    <h2>✈ 항공 (대한항공 직항 · 확정)</h2>
+    <div class="osub">인천↔부다페스트 <b>직항</b> · 어머니(만 88세) 동반 → 예약에 <b>휠체어(WCHR) 사전 신청</b> 필수 · 출입국은 PRM 전용 레인 · <b>도시 간 이동은 전부 전세차량(접은 휠체어 트렁크), 시내는 택시</b> — 기차·렌터카 없음</div>
+    <div class="opt"><span class="otag w">IN</span><b>ICN → 부다페스트(BUD)</b> <span class="od">· <b>KE963</b> 4/14(수) 12:35 → 18:05 (현지) · 12h30 직항 · T2B 도착 · 공항 휠체어 서비스 후 19:00~19:30 입국장 예상</span></div>
+    <div class="opt"><span class="otag w">OUT</span><b>BUD → ICN</b> <span class="od">· <b>KE964</b> 4/28(수) 20:00 → 4/29(목) 13:40 (KST) · 직항 · 공항 3시간 전(17:00) 도착</span></div>
+
+    <div class="osub" style="margin-top:12px">🧓 어머니 체크리스트 · 휠체어(WCHR) 예약 신청 → 인천 교통약자 우대 출국 · BUD 도착 시 PRM 직원 동행(EES 생체등록 전용 창구) · 접이식 휠체어 현지 대여(AVIAN Care, 9구역, 호텔 배송) 또는 지참 · 고령자 여행자보험</div>
+    <div class="osub">📌 호텔 3곳은 Hotels.com 내 여행 화면 기준(2026-12-29) · 항공 예약번호·좌석등급은 대한항공 화면 확인 후 반영 · 전세차량 견적 금액은 2026-12-04 이메일 기준</div>
+  </section>
+
+  <footer>직접 편집본은 이 브라우저에 자동 저장돼요 · 지도는 오프라인으로 그려짐 · 차량은 견적 단계(예약 전)</footer>
+</div>
+
+<script>
+(function(){
+  var S=document.getElementById('map'), LIST=document.getElementById('list');
+  var VBW=1000, VBH=720;
+  var K=55, COSM=Math.cos(47.5*Math.PI/180);
+  function proj(lon,lat){return [lon*K*COSM, -lat*K];}
+  function unproj(x,y){return [x/(K*COSM), -y/K];}
+  var tx=0,ty=0,s=1; // group transform (viewBox units)
+  var viewG, geomG, routeG, badgeG, pinG, geo=null;
+  var LS='bud2027_planner_v6';
+
+  var SKEY='bud2027_start1';
+  var START='2027-04-14';
+  try{var _s=localStorage.getItem(SKEY);if(_s)START=_s;}catch(e){}
+  var DEFAULT=[
+    {name:'부다페스트 (IN)',cal:'https://calendar.google.com/calendar/event?eid=MWI2bnZrNm1zcjluMHYyZTBhYW1iaGM5MTAgYndhbmxlZTY5QG0',call:[['🚕 Bolt 호출','https://bolt.eu/en/rides/','tx'],['📞 Főtaxi +36 1 422 2233','tel:+3614222233','ph'],['💬 Pickup Hungary WhatsApp','https://wa.me/36707177656'],['🚇 M4·트램 4/6만 (2번 트램 X)','https://bkk.hu/en/']],nights:5,lon:19.06,lat:47.50,mode:'flight',flight:'서울→부다페스트 · KE963 4/14(수) 12:35→18:05 (직항·12h30·T2B 도착)',stay:'플로린 아파트 호텔 (Florin Apart Hotel) · Károly körút 9, 7구역 · 4/14 14:00 → 4/19 11:00 (5박) · 일정번호 73603466556405 · 공항→호텔 Pickup Hungary €42(견적)',link:'https://www.google.com/maps/search/?api=1&query=Florin%20Apart%20Hotel%20K%C3%A1roly%20k%C3%B6r%C3%BAt%209%20Budapest',fly:'https://www.koreanair.com/',map:'https://www.google.com/maps/dir/?api=1&origin=Budapest%20Airport%20Terminal%202B&destination=Florin%20Apart%20Hotel%2C%20K%C3%A1roly%20k%C3%B6r%C3%BAt%209%2C%20Budapest&travelmode=driving'},
+    {name:'비엔나',call:[['🚕 Uber 호출','https://m.uber.com/','tx'],['🚕 Bolt 호출','https://bolt.eu/en/rides/','tx'],['💬 Pickup Hungary WhatsApp','https://wa.me/36707177656'],['🚇 U-Bahn OK · 트램은 저상 ULF만','https://www.wienerlinien.at/']],nights:6,lon:16.39,lat:48.20,mode:'car',drive:'4/19 10:30 플로린 호텔 픽업 → 비엔나 파크 73 · 전세차량 약 3h (Pickup Hungary €240 견적)',stay:'파크 73 더 타운하우스 호텔 (Parks 73 The Townhouse Hotel) · Rennweg 73, 1030 Wien · 4/19 14:00 → 4/25 10:00 (6박) · 일정번호 73604228078082',link:'https://www.google.com/maps/search/?api=1&query=Parks%2073%20The%20Townhouse%20Hotel%20Rennweg%2073%20Wien',map:'https://www.google.com/maps/dir/?api=1&origin=Florin%20Apart%20Hotel%2C%20K%C3%A1roly%20k%C3%B6r%C3%BAt%209%2C%20Budapest&destination=Parks%2073%20The%20Townhouse%20Hotel%2C%20Rennweg%2073%2C%20Wien&travelmode=driving',},
+    {name:'죄르 (Győr)',call:[['🏨 호텔 리셉션에 택시 요청(뒷문 정차)','https://www.google.com/maps/search/?api=1&query=Hotel%20Domus%20Collis%20Gy%C5%91r'],['🚕 Bolt 호출(죄르 운행)','https://bolt.eu/en/rides/','tx'],['📞 DriveLine +36 30 747 6908','tel:+36307476908','ph'],['✉ DriveLine 메일','mailto:info@driveline.hu']],nights:3,lon:17.635,lat:47.687,mode:'car',drive:'4/25(일) 10:00 파크 73 출발 → 판논할마 수도원(약 2h 관람) → 죄르 호텔 도무스 콜리스 · DriveLine(죄르 업체) 견적 요청 중 · 총 약 2h30 주행',stay:'호텔 도무스 콜리스 (Hotel Domus Collis) · 죄르 · 4/25 14:00 → 4/28 10:00 (3박) · 일정번호 73604242850224 · 택시는 호텔 뒷문 앞 정차 가능(호텔 확인)',link:'https://www.google.com/maps/search/?api=1&query=Hotel%20Domus%20Collis%20Gy%C5%91r',maplabel:'🗺️ 빈→판논할마→죄르',map:'https://www.google.com/maps/dir/?api=1&origin=Parks%2073%20The%20Townhouse%20Hotel%2C%20Rennweg%2073%2C%20Wien&waypoints=Pannonhalma%20Archabbey&destination=Hotel%20Domus%20Collis%20Gy%C5%91r&travelmode=driving'},
+    {name:'부다페스트 리스트 국제공항',call:[['📞 DriveLine +36 30 747 6908','tel:+36307476908','ph'],['💬 Pickup Hungary WhatsApp(예비)','https://wa.me/36707177656'],['✉ BookinBudapest(예비 €195)','mailto:info@bookinbudapest.com']],nights:0,tag:'공항',lon:19.26,lat:47.44,mode:'car',drive:'4/28(수) 15:00 죄르 호텔 도무스 콜리스 픽업 → 17:30 공항 T2B (약 1h30, 130km) · DriveLine 견적 €125 수령(12/4, 1/4까지 유효) · 예비: BookinBudapest €195 현금',stay:'부다페스트 리스트 페렌츠 국제공항 (BUD) 터미널 2B · 대한항공 카운터 · 체크인 시 PRM 호출 → 패스트트랙',link:'https://www.google.com/maps/search/?api=1&query=Budapest%20Liszt%20Ferenc%20International%20Airport%20Terminal%202B',maplabel:'🗺️ 죄르→공항',map:'https://www.google.com/maps/dir/?api=1&origin=Hotel%20Domus%20Collis%20Gy%C5%91r&destination=Budapest%20Liszt%20Ferenc%20International%20Airport%20Terminal%202B&travelmode=driving'},
+    {name:'귀국 (부다페스트→서울)',cal:'https://calendar.google.com/calendar/event?eid=YnY5ajYwMmxhNnZsMW5ndWhvcDY5cGNpNzggYndhbmxlZTY5QG0',nights:0,tag:'귀국',lon:19.75,lat:47.70,mode:'flight',flight:'부다페스트→서울 · KE964 4/28(수) 20:00→4/29 13:40 (직항·귀국)',fly:'https://www.koreanair.com/'},
+  ];
+  var stops=[];
+  function clone(a){return JSON.parse(JSON.stringify(a));}
+  function load(){
+    try{var r=localStorage.getItem(LS); if(r){stops=JSON.parse(r); migrate(); return;}}catch(e){}
+    stops=clone(DEFAULT); migrate();
+  }
+  function defaultLink(st){
+    var c=countryOf(st.lon,st.lat), m=st.mode||'car';
+    if(m==='train') return 'https://www.oebb.at/en/';
+    return '';
+  }
+  function migrate(){
+    stops.forEach(function(st,i){if(!st.mode)st.mode=(i===0?'flight':'car');
+      if(st.link===undefined)st.link=defaultLink(st);});}
+  var saveT;
+  function save(){
+    flashSaved();
+    try{localStorage.setItem(LS,JSON.stringify(stops));}catch(e){}
+  }
+  function flashSaved(){var el=document.getElementById('saved');el.textContent='저장됨 ✓';el.style.opacity='1';
+    clearTimeout(saveT);saveT=setTimeout(function(){el.style.opacity='.5';},1200);}
+
+  function countryOf(lon,lat){
+    if(lon>=9.5&&lon<=17.2&&lat>=46.3&&lat<=49.1&&(lon<16.2||lat>=47.9)) return 'pl';
+    if(lon>=16&&lon<=23&&lat>=45.7&&lat<=48.7) return 'it';
+    return 'other';
+  }
+  function colorOf(c){return c==='it'?cssv('--it'):c==='pl'?cssv('--pl'):cssv('--muted');}
+  function cssv(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+  function el(tag,a){var e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(var k in a)e.setAttribute(k,a[k]);return e;}
+
+  function applyTransform(){viewG.setAttribute('transform','translate('+tx+','+ty+') scale('+s+')');updatePinScale();updateBadgeScale();}
+  function updatePinScale(){
+    var inv=1/s;
+    var ps=pinG.querySelectorAll('.pin');
+    ps.forEach(function(g){
+      var bx=+g.getAttribute('data-bx'),by=+g.getAttribute('data-by');
+      g.setAttribute('transform','translate('+bx+','+by+') scale('+inv+')');
+    });
+  }
+  // client coords -> base (group-local) coords
+  function clientToBase(cx,cy){
+    var pt=S.createSVGPoint();pt.x=cx;pt.y=cy;
+    var m=viewG.getScreenCTM();if(!m)return null;
+    var p=pt.matrixTransform(m.inverse());return [p.x,p.y];
+  }
+
+  function buildBaseMap(){
+    geomG.innerHTML='';
+    if(!geo)return;
+    // sea background rect (large, in base coords won't matter; use a big one)
+    Object.keys(geo).forEach(function(name){
+      var main=(name==='Hungary'||name==='Austria');
+      var rings=geo[name];
+      var mc=(name==='Hungary')?'#c0603a':(name==='Austria')?'#3d6b9c':null;
+      rings.forEach(function(ring){
+        var d='M';
+        ring.forEach(function(p,i){var b=proj(p[0],p[1]);d+=(i?'L':'')+b[0].toFixed(1)+','+b[1].toFixed(1);});
+        d+='Z';
+        if(main){
+          geomG.appendChild(el('path',{d:d,fill:mc,'fill-opacity':'0.22',
+            stroke:mc,'stroke-width':2.6,'vector-effect':'non-scaling-stroke',
+            opacity:1,'stroke-linejoin':'round'}));
+        }else{
+          geomG.appendChild(el('path',{d:d,fill:cssv('--land2'),
+            stroke:cssv('--border-land'),'stroke-width':0.8,'vector-effect':'non-scaling-stroke',
+            opacity:.7,'stroke-linejoin':'round'}));
+        }
+      });
+      // country label at centroid-ish (use first ring avg)
+      if(main||name==='Slovakia'||name==='Czechia'||name==='Croatia'||name==='Slovenia'||name==='Romania'||name==='Serbia'||name==='Italy'||name==='Germany'||name==='Poland'){
+        var r=rings[0],sx=0,sy=0;r.forEach(function(p){sx+=p[0];sy+=p[1];});
+        var b=proj(sx/r.length,sy/r.length);
+        var t=el('text',{x:b[0],y:b[1],'text-anchor':'middle',fill:main?mc:cssv('--muted'),
+          'font-size':main?'18':'12','font-weight':'700','opacity':main?'.7':'.3','vector-effect':'non-scaling-stroke','font-family':'Noto Serif KR,serif'});
+        t.textContent=(name==='Hungary'?'MAGYARORSZÁG':name==='Austria'?'ÖSTERREICH':name.toUpperCase());
+        t.setAttribute('style','font-size:'+(main?18:12)+'px');
+        geomG.appendChild(t);
+      }
+    });
+  }
+
+  var MODEICON={car:'🚗',train:'🚆',flight:'✈'};
+  function renderRoute(){
+    routeG.innerHTML='';badgeG.innerHTML='';
+    for(var i=0;i<stops.length-1;i++){
+      var a=stops[i],b=stops[i+1];
+      var m=b.mode||'car';
+      var cb=countryOf(b.lon,b.lat);
+      var pa=proj(a.lon,a.lat),pb=proj(b.lon,b.lat);
+      var col=(m==='flight')?cssv('--muted'):colorOf(cb);
+      var at={x1:pa[0],y1:pa[1],x2:pb[0],y2:pb[1],stroke:col,'stroke-width':(m==='flight')?2:3,
+        'stroke-linecap':'round','vector-effect':'non-scaling-stroke','opacity':.9};
+      if(m==='flight')at['stroke-dasharray']='8 7';
+      else if(m==='train')at['stroke-dasharray']='1 7';
+      routeG.appendChild(el('line',at));
+      var mx=(pa[0]+pb[0])/2,my=(pa[1]+pb[1])/2;
+      var bg=el('g',{'class':'mbadge','data-i':(i+1),'data-bx':mx,'data-by':my});
+      bg.setAttribute('style','cursor:pointer');
+      bg.appendChild(el('circle',{r:11,cx:0,cy:0,fill:cssv('--surface'),stroke:col,'stroke-width':1.5}));
+      var ic=el('text',{x:0,y:1,'text-anchor':'middle','dominant-baseline':'central','font-size':'11'});
+      ic.textContent=MODEICON[m]||'🚗';bg.appendChild(ic);
+      badgeG.appendChild(bg);
+    }
+    updateBadgeScale();
+  }
+  function updateBadgeScale(){if(!badgeG)return;var inv=1/s;
+    badgeG.querySelectorAll('.mbadge').forEach(function(g){
+      g.setAttribute('transform','translate('+g.getAttribute('data-bx')+','+g.getAttribute('data-by')+') scale('+inv+')');});}
+  function cycleMode(i){var order=['car','train','flight'];var cur=stops[i].mode||'car';var old=defaultLink(stops[i]);
+    stops[i].mode=order[(order.indexOf(cur)+1)%3];
+    if(!stops[i].link||stops[i].link===old)stops[i].link=defaultLink(stops[i]);
+    renderRoute();renderList();save();}
+
+  function renderPins(){
+    pinG.innerHTML='';
+    stops.forEach(function(st,i){
+      var c=countryOf(st.lon,st.lat);var col=colorOf(c);
+      var b=proj(st.lon,st.lat);
+      var g=el('g',{'class':'pin','data-i':i,'data-bx':b[0],'data-by':b[1]});
+      g.appendChild(el('circle',{r:16,fill:cssv('--surface'),cx:0,cy:0}));
+      g.appendChild(el('circle',{r:13,fill:col,cx:0,cy:0}));
+      var num=el('text',{x:0,y:0,'text-anchor':'middle','dominant-baseline':'central',fill:'#fff','font-size':'13','font-weight':'700','font-family':'Noto Serif KR,serif'});
+      num.textContent=(i+1);g.appendChild(num);
+      var lab=el('text',{x:0,y:30,'text-anchor':'middle','class':'pinlabel',fill:cssv('--fg'),stroke:cssv('--surface')});
+      lab.textContent=st.name;g.appendChild(lab);
+      pinG.appendChild(g);
+    });
+    updatePinScale();
+  }
+
+  function modeOpts(m){
+    m=m||'car';var o=[['car','🚗 자동차'],['train','🚆 기차'],['flight','✈ 비행']];
+    return o.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===m?' selected':'')+'>'+x[1]+'</option>';}).join('');
+  }
+  function stopDates(){
+    var d=new Date(START+'T00:00:00'),out=[];
+    stops.forEach(function(st){
+      var n=Math.max(0,+st.nights||0);
+      var first=new Date(d),last=new Date(d);last.setDate(last.getDate()+(n>0?n-1:0));
+      out.push({first:first,last:last,n:n});
+      d.setDate(d.getDate()+n);
+    });
+    return {list:out,end:d};
+  }
+  function fmtMD(x){return (x.getMonth()+1)+'/'+x.getDate();}
+  function dateLabel(info,st){
+    if(info.n<=0)return fmtMD(info.first)+' '+((st&&st.tag)?st.tag:'경유');
+    if(info.n===1)return fmtMD(info.first);
+    return fmtMD(info.first)+'–'+fmtMD(info.last);
+  }
+  function refreshDates(){
+    var dl=stopDates();
+    var items=LIST.querySelectorAll('.item');
+    for(var k=0;k<items.length;k++){var s=items[k].querySelector('.dt');if(s&&dl.list[k])s.textContent='📅 '+dateLabel(dl.list[k],stops[k]);}
+    var td=document.getElementById('tdates');
+    if(td&&dl.list.length)td.textContent='출발 '+fmtMD(dl.list[0].first)+' (ICN→부다페스트 KE963) · 귀국비행 '+fmtMD(dl.end)+' (부다페스트→ICN KE964)';
+    var rw=document.getElementById('retwarn');
+    if(rw){var dow=dl.end.getDay(),wn=['일','월','화','수','목','금','토'][dow];
+      var ok=(fmtMD(dl.end)==='4/28');
+      if(ok){rw.textContent='✓ 귀국 '+fmtMD(dl.end)+'('+wn+') · KE964 20:00 출발과 일치';rw.style.color='var(--new)';}
+      else{rw.textContent='⚠ 귀국 '+fmtMD(dl.end)+'('+wn+') · 항공권은 4/28(수) KE964 (박수 조정 필요)';rw.style.color='var(--accent)';}
+    }
+  }
+  function renderList(){
+    LIST.innerHTML='';
+    var _dts=stopDates().list;
+    var tn=0;
+    stops.forEach(function(st,i){
+      tn+=(+st.nights||0);
+      var c=countryOf(st.lon,st.lat);
+      var item=document.createElement('div');item.className='item '+c;
+      var cname=c==='it'?'헝가리':c==='pl'?'오스트리아':'기타';
+      item.innerHTML='<div class="ord">'+(i+1)+'</div>'+
+        '<div class="fields"><div class="namerow"><span class="nd"><span class="dt" style="color:var(--pl);font-weight:700;font-size:.78rem;white-space:nowrap">📅 '+dateLabel(_dts[i],st)+'</span><input type="number" min="0" max="30" value="'+(+st.nights||0)+'" data-i="'+i+'" class="ng" title="숙박 박수"/><span class="bk">박</span></span><input type="text" value="" data-i="'+i+'" class="nm"/>'+(st.stay?(st.link?'<a class="hn hnlink" href="'+st.link+'" target="_blank" rel="noopener" title="'+st.stay.split(' · ')[0]+'">🏨 '+st.stay.split(' · ')[0]+' ↗</a>':'<span class="hn">🏨 '+st.stay.split(' · ')[0]+'</span>'):'')+'</div>'+
+        '<div class="nrow"><select class="md" data-i="'+i+'">'+modeOpts(st.mode)+'</select> <span class="ctag" style="color:'+colorOf(c)+'">'+cname+'</span>'+(st.flight?' <span class="rt">✈ '+st.flight.split(' · ')[0]+'</span>':'')+(st.fly?' <a href="'+st.fly+'" target="_blank" rel="noopener" class="flychip">대한항공 ↗</a>':'')+(st.map?' <a href="'+st.map+'" target="_blank" rel="noopener" class="flychip">'+(st.maplabel||'🗺️ 길찾기')+' ↗</a>':'')+(st.map2?' <a href="'+st.map2+'" target="_blank" rel="noopener" class="flychip">'+(st.map2label||'🗺️ 길찾기 2')+' ↗</a>':'')+(st.cal?' <a href="'+st.cal+'" target="_blank" rel="noopener" class="flychip">📅 캘린더 ↗</a>':'')+'</div>'+(st.call?'<div class="lchips">'+st.call.map(function(c){return '<a href="'+c[1]+'" target="_blank" rel="noopener" class="chip'+(c[2]?' '+c[2]:'')+'">'+c[0]+'</a>';}).join('')+'</div>':'')+        (st.stay?(st.rent?'<div class="lchips"><a href="'+st.rent+'" target="_blank" rel="noopener" class="chip">🚗 '+(st.rentlabel||'렌트')+' ↗</a></div>':''):'<div class="lrow"><span class="ic">🔗</span><input class="lk" data-i="'+i+'" placeholder="예약 사이트 링크"/><a class="go" data-i="'+i+'" target="_blank" rel="noopener">열기 ↗</a></div>'+(st.rent!==undefined?(st.rent?'<div class="lchips"><a href="'+st.rent+'" target="_blank" rel="noopener" class="chip">🚗 '+(st.rentlabel||'렌트')+' ↗</a></div>':'<div class="lrow"><span class="ic">🚗</span><input class="rk" data-i="'+i+'" placeholder="렌트 링크"/><a class="rgo" data-i="'+i+'" target="_blank" rel="noopener">열기 ↗</a></div>'):'')+'')+'</div>'+
+        '<div class="acts"><button data-i="'+i+'" class="up" title="위로">▲</button>'+
+        '<button data-i="'+i+'" class="down" title="아래로">▼</button>'+
+        '<button data-i="'+i+'" class="del" title="삭제">✕</button></div>';
+      LIST.appendChild(item);
+      item.querySelector('.nm').value=st.name;
+      var lkEl=item.querySelector('.lk'),goEl=item.querySelector('.go');
+      if(lkEl){lkEl.value=st.link||'';
+      if(st.link){goEl.href=st.link;goEl.style.display='';}else{goEl.style.display='none';}}
+      var rkEl=item.querySelector('.rk');
+      if(rkEl){var rgoEl=item.querySelector('.rgo');rkEl.value=st.rent||'';
+        if(st.rent){rgoEl.href=st.rent;rgoEl.style.display='';}else{rgoEl.style.display='none';}}
+      var fkEl=item.querySelector('.fk');
+      if(fkEl){var fgoEl=item.querySelector('.fgo');fkEl.value=st.fly||'';
+        if(st.fly){fgoEl.href=st.fly;fgoEl.style.display='';}else{fgoEl.style.display='none';}}
+    });
+    document.getElementById('tcount').textContent=stops.length;
+    document.getElementById('tnights').textContent=tn;
+    refreshDates();
+  }
+
+  function renderAll(){renderRoute();renderPins();renderList();}
+
+  // ---- interactions ----
+  var drag=null; // {type,i,moved,startC}
+  S.addEventListener('pointerdown',function(e){
+    var badge=e.target.closest('.mbadge');
+    var pin=e.target.closest('.pin');
+    S.setPointerCapture(e.pointerId);
+    if(badge){drag={type:'badge',i:+badge.getAttribute('data-i'),moved:false};}
+    else if(pin){
+      drag={type:'pin',i:+pin.getAttribute('data-i'),moved:false};
+      pin.classList.add('dragging');
+    }else{
+      drag={type:'pan',moved:false,lx:e.clientX,ly:e.clientY,sc:S.getScreenCTM()};
+      S.classList.add('grabbing');
+    }
+  });
+  S.addEventListener('pointermove',function(e){
+    if(!drag)return;
+    if(drag.type==='badge'){drag.moved=true;return;}
+    if(drag.type==='pin'){
+      drag.moved=true;
+      var base=clientToBase(e.clientX,e.clientY);if(!base)return;
+      var ll=unproj(base[0],base[1]);
+      stops[drag.i].lon=Math.round(ll[0]*1000)/1000;
+      stops[drag.i].lat=Math.round(ll[1]*1000)/1000;
+      renderRoute();
+      var g=pinG.querySelector('.pin[data-i="'+drag.i+'"]');
+      if(g){g.setAttribute('data-bx',base[0]);g.setAttribute('data-by',base[1]);
+        g.setAttribute('transform','translate('+base[0]+','+base[1]+') scale('+(1/s)+')');
+        var lab=g.querySelector('.pinlabel');}
+    }else{
+      var dx=e.clientX-drag.lx, dy=e.clientY-drag.ly;
+      if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;
+      var sc=drag.sc||S.getScreenCTM();
+      tx+=dx/sc.a; ty+=dy/sc.d;
+      drag.lx=e.clientX;drag.ly=e.clientY;
+      applyTransform();
+    }
+  });
+  S.addEventListener('pointerup',function(e){
+    if(!drag)return;
+    if(drag.type==='badge'){
+      if(!drag.moved)cycleMode(drag.i);
+    }else if(drag.type==='pin'){
+      var g=pinG.querySelector('.pin.dragging');if(g)g.classList.remove('dragging');
+      if(drag.moved){renderList();save();}
+    }else{
+      S.classList.remove('grabbing');
+      if(!drag.moved){ // click empty -> add stop
+        var base=clientToBase(e.clientX,e.clientY);
+        if(base){var ll=unproj(base[0],base[1]);addStop(ll[0],ll[1]);}
+      }
+    }
+    drag=null;
+  });
+  S.addEventListener('wheel',function(e){
+    e.preventDefault();
+    var base=clientToBase(e.clientX,e.clientY);if(!base)return;
+    var f=e.deltaY<0?1.12:1/1.12;
+    var ns=Math.max(0.5,Math.min(6,s*f));f=ns/s;
+    tx=tx+s*base[0]*(1-f); ty=ty+s*base[1]*(1-f); s=ns;
+    applyTransform();
+  },{passive:false});
+
+  function addStop(lon,lat){
+    lon=Math.round(lon*1000)/1000;lat=Math.round(lat*1000)/1000;
+    var ns={name:'새 장소',nights:1,lon:lon,lat:lat,mode:'car'};ns.link=defaultLink(ns);stops.push(ns);
+    renderAll();save();
+    // focus the new name input
+    var inp=LIST.querySelector('.item:last-child .nm');if(inp){inp.focus();inp.select();}
+  }
+
+  // list events (delegated)
+  LIST.addEventListener('input',function(e){
+    var i=+e.target.getAttribute('data-i');
+    if(e.target.classList.contains('nm')){stops[i].name=e.target.value;
+      var g=pinG.querySelector('.pin[data-i="'+i+'"] .pinlabel');if(g)g.textContent=e.target.value;save();}
+    else if(e.target.classList.contains('ng')){stops[i].nights=Math.max(0,+e.target.value||0);
+      document.getElementById('tnights').textContent=stops.reduce(function(a,b){return a+(+b.nights||0);},0);refreshDates();save();}
+    else if(e.target.classList.contains('md')){var old=defaultLink(stops[i]);stops[i].mode=e.target.value;
+      if(!stops[i].link||stops[i].link===old)stops[i].link=defaultLink(stops[i]);renderRoute();renderList();save();}
+    else if(e.target.classList.contains('lk')){stops[i].link=e.target.value.trim();
+      var go=e.target.parentNode.querySelector('.go');
+      if(stops[i].link){go.href=stops[i].link;go.style.display='';}else{go.style.display='none';}save();}
+    else if(e.target.classList.contains('rk')){stops[i].rent=e.target.value.trim();
+      var rgo=e.target.parentNode.querySelector('.rgo');
+      if(stops[i].rent){rgo.href=stops[i].rent;rgo.style.display='';}else{rgo.style.display='none';}save();}
+    else if(e.target.classList.contains('fk')){stops[i].fly=e.target.value.trim();
+      var fgo=e.target.parentNode.querySelector('.fgo');
+      if(stops[i].fly){fgo.href=stops[i].fly;fgo.style.display='';}else{fgo.style.display='none';}save();}
+  });
+  LIST.addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;
+    var i=+b.getAttribute('data-i');
+    if(b.classList.contains('up')&&i>0){var t=stops[i];stops[i]=stops[i-1];stops[i-1]=t;renderAll();save();}
+    else if(b.classList.contains('down')&&i<stops.length-1){var t=stops[i];stops[i]=stops[i+1];stops[i+1]=t;renderAll();save();}
+    else if(b.classList.contains('del')){stops.splice(i,1);renderAll();save();}
+  });
+
+  // toolbar
+  document.getElementById('add').addEventListener('click',function(){
+    // add at current view center
+    var base=clientToBase(S.getBoundingClientRect().left+S.clientWidth/2, S.getBoundingClientRect().top+S.clientHeight/2);
+    if(base){var ll=unproj(base[0],base[1]);addStop(ll[0],ll[1]);}
+  });
+  var resetArm=false,resetT;
+  document.getElementById('reset').addEventListener('click',function(){
+    var btn=this;
+    if(!resetArm){resetArm=true;btn.textContent='한 번 더 → 초기화';btn.style.background='var(--accent)';btn.style.color='#fff';
+      resetT=setTimeout(function(){resetArm=false;btn.textContent='초기화';btn.style.background='';btn.style.color='';},2600);return;}
+    clearTimeout(resetT);resetArm=false;btn.textContent='초기화';btn.style.background='';btn.style.color='';
+    stops=clone(DEFAULT);migrate();renderAll();save();fitView();
+  });
+  var MODENAME={car:'자동차',train:'기차',flight:'비행'};
+  document.getElementById('exp').addEventListener('click',function(){
+    var lines=['[2027년 4월 부다페스트·비엔나 동선 — 내 편집본]'];
+    stops.forEach(function(st,i){lines.push((i+1)+'. '+st.name+' · '+(+st.nights||0)+'박 · '+(MODEICON[st.mode||'car'])+' '+MODENAME[st.mode||'car']);});
+    lines.push('— 총 '+stops.length+'곳 · 숙박 '+stops.reduce(function(a,b){return a+(+b.nights||0);},0)+'박');
+    var txt=lines.join('\n');var btn=this;
+    function ok(){btn.textContent='복사됨 ✓';setTimeout(function(){btn.textContent='📋 복사';},1800);}
+    function fb(){var box=document.getElementById('exportbox');box.value=txt;box.hidden=false;box.focus();box.select();btn.textContent='아래 복사';setTimeout(function(){btn.textContent='📋 복사';},1800);}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok).catch(fb);}
+    else{try{var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var r=document.execCommand('copy');document.body.removeChild(ta);r?ok():fb();}catch(e){fb();}}
+  });
+  document.getElementById('zin').addEventListener('click',function(){zoomCenter(1.25);});
+  document.getElementById('zout').addEventListener('click',function(){zoomCenter(1/1.25);});
+  document.getElementById('fit').addEventListener('click',fitView);
+  (function(){var sd=document.getElementById('startdate');if(!sd)return;sd.value=START;
+    sd.addEventListener('change',function(){if(!sd.value)return;START=sd.value;
+      try{localStorage.setItem(SKEY,START);}catch(e){}renderList();});})();
+  function zoomCenter(f){
+    var cx=S.getBoundingClientRect().left+S.clientWidth/2,cy=S.getBoundingClientRect().top+S.clientHeight/2;
+    var base=clientToBase(cx,cy);if(!base)return;
+    var ns=Math.max(0.5,Math.min(6,s*f));f=ns/s;
+    tx=tx+s*base[0]*(1-f);ty=ty+s*base[1]*(1-f);s=ns;applyTransform();
+  }
+  function fitView(){
+    // fit region lon 6.5..22.6, lat 40..54
+    var c1=proj(12.5,50.2),c2=proj(23.0,45.0);
+    var bx0=Math.min(c1[0],c2[0]),bx1=Math.max(c1[0],c2[0]);
+    var by0=Math.min(c1[1],c2[1]),by1=Math.max(c1[1],c2[1]);
+    var bw=bx1-bx0,bh=by1-by0;
+    s=Math.min(VBW*0.94/bw, VBH*0.94/bh);
+    tx=VBW/2 - s*(bx0+bx1)/2; ty=VBH/2 - s*(by0+by1)/2;
+    applyTransform();
+  }
+
+  // ---- boot ----
+  function buildLayers(){
+    S.innerHTML='';
+    S.appendChild(el('rect',{x:-100000,y:-100000,width:200000,height:200000,fill:cssv('--sea')}));
+    viewG=el('g',{id:'view'});S.appendChild(viewG);
+    geomG=el('g',{});viewG.appendChild(geomG);
+    routeG=el('g',{});viewG.appendChild(routeG);
+    badgeG=el('g',{});viewG.appendChild(badgeG);
+    pinG=el('g',{});viewG.appendChild(pinG);
+  }
+  load();
+  buildLayers();
+  fetch('geodata.json').then(function(r){return r.json();}).then(function(d){
+    geo=d;buildBaseMap();renderAll();fitView();
+  }).catch(function(){
+    geo={};buildBaseMap();renderAll();fitView();
+    var h=document.querySelector('.maphelp');if(h)h.textContent='지도 배경을 불러오지 못했지만 편집은 가능해요 (핀 드래그·추가).';
+  });
+})();
+</script>
+
+</body></html>
